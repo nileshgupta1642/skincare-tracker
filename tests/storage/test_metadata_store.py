@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from unittest.mock import MagicMock, patch
 
 from skincare_tracker.storage.metadata_store import (
@@ -17,6 +17,7 @@ def test_create_opens_transaction_and_inserts_all_metadata_fields():
     connection = MagicMock()
     metadata = SkincareEntryMetadata(
         id="entry-123",
+        image_date=date(2026, 7, 12),
         image_bucket="skincare-images",
         image_object_key="entries/123.jpg",
         original_filename="routine.jpg",
@@ -34,6 +35,7 @@ def test_create_opens_transaction_and_inserts_all_metadata_fields():
     assert "INSERT INTO skincare_entries" in str(query)
     assert params == {
         "id": "entry-123",
+        "image_date": date(2026, 7, 12),
         "image_bucket": "skincare-images",
         "image_object_key": "entries/123.jpg",
         "original_filename": "routine.jpg",
@@ -62,6 +64,7 @@ def test_get_maps_database_row_to_metadata():
     created_at = datetime(2026, 7, 11, 12, 30)
     row = {
         "id": "entry-123",
+        "image_date": date(2026, 7, 11),
         "image_bucket": "skincare-images",
         "image_object_key": "entries/123.jpg",
         "original_filename": None,
@@ -82,6 +85,7 @@ def test_get_maps_database_row_to_metadata():
 
     assert metadata == SkincareEntryMetadata(
         id="entry-123",
+        image_date=date(2026, 7, 11),
         image_bucket="skincare-images",
         image_object_key="entries/123.jpg",
         original_filename=None,

@@ -61,3 +61,15 @@ class BlobStore:
             content_type=response.get("ContentType"),
             size_bytes=response.get("ContentLength"),
         )
+
+    def generate_presigned_url(
+        self,
+        *,
+        object_key: str,
+        expires_seconds: int,
+    ) -> str:
+        return self.client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": self.bucket, "Key": object_key},
+            ExpiresIn=expires_seconds,
+        )
