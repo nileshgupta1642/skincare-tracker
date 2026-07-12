@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from sqlalchemy import text
@@ -10,6 +10,7 @@ from skincare_tracker.storage.mysql import engine
 @dataclass
 class SkincareEntryMetadata:
     id: str
+    image_date: date
     image_bucket: str
     image_object_key: str
     original_filename: Optional[str]
@@ -23,6 +24,7 @@ class MetadataStore:
         query = text("""
             INSERT INTO skincare_entries (
                 id,
+                image_date,
                 image_bucket,
                 image_object_key,
                 original_filename,
@@ -31,6 +33,7 @@ class MetadataStore:
             )
             VALUES (
                 :id,
+                :image_date,
                 :image_bucket,
                 :image_object_key,
                 :original_filename,
@@ -42,6 +45,7 @@ class MetadataStore:
         with engine.begin() as conn:
             conn.execute(query, {
                 "id": metadata.id,
+                "image_date": metadata.image_date,
                 "image_bucket": metadata.image_bucket,
                 "image_object_key": metadata.image_object_key,
                 "original_filename": metadata.original_filename,
@@ -53,6 +57,7 @@ class MetadataStore:
         query = text("""
             SELECT
                 id,
+                image_date,
                 image_bucket,
                 image_object_key,
                 original_filename,
@@ -71,6 +76,7 @@ class MetadataStore:
 
         return SkincareEntryMetadata(
             id=row["id"],
+            image_date=row["image_date"],
             image_bucket=row["image_bucket"],
             image_object_key=row["image_object_key"],
             original_filename=row["original_filename"],
@@ -78,6 +84,47 @@ class MetadataStore:
             size_bytes=row["size_bytes"],
             created_at=row["created_at"],
         )
+
+    def get_by_date_range(
+        self,
+        *,
+        start_date: date,
+        end_date: date,
+    ) -> list[SkincareEntryMetadata]:
+        query = text("""
+            SELECT
+                id,
+                image_date,
+                image_bucket,
+                image_object_key,
+                original_filename,
+                content_type,
+                size_bytes,
+                created_at
+            FROM skincare_entries
+            WHERE image_date BETWEEN :start_date AND :end_date
+            ORDER BY image_date ASC, created_at ASC
+        """)
+
+        with engine.connect() as conn:
+            rows = conn.execute(
+                query,
+                {"start_date": start_date, "end_date": end_date},
+            ).mappings().all()
+
+        return [
+            SkincareEntryMetadata(
+                id=row["id"],
+                image_date=row["image_date"],
+                image_bucket=row["image_bucket"],
+                image_object_key=row["image_object_key"],
+                original_filename=row["original_filename"],
+                content_type=row["content_type"],
+                size_bytes=row["size_bytes"],
+                created_at=row["created_at"],
+            )
+            for row in rows
+        ]
 
     def update(
         self,
