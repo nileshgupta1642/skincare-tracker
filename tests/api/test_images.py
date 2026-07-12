@@ -14,7 +14,7 @@ def test_upload_image_returns_200() -> None:
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "message": "Upload image endpoint",
+        "message": "Upload image service called",
     }
 
 
@@ -26,7 +26,7 @@ def test_get_image_returns_200() -> None:
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "message": "Get image endpoint",
+        "message": "Get image service called",
         "image_id": str(image_id),
     }
 
